@@ -12,8 +12,6 @@ var decryptedText = Decrypt(encryptedText, masterKey);
 
 Console.WriteLine($"Decrypted Text: {decryptedText}");
 
-Console.ReadLine();
-
 const int iVSize = 16;
 static string Encrypt(string plainText, byte[] masterKey)
 {
@@ -42,7 +40,6 @@ static string Encrypt(string plainText, byte[] masterKey)
         throw new InvalidOperationException("Encryption failed", ex);
     }
 }
-
 static string Decrypt(string cipherText, byte[] masterKey)
 {
     try
@@ -77,4 +74,31 @@ static string Decrypt(string cipherText, byte[] masterKey)
     {
         throw new InvalidOperationException("Decryption failed", ex);
     }
+}
+
+const int SatlSize = 16;
+const int HashSize = 32;
+const int Iterations = 100000;
+
+
+var password = "MySecurePassword";
+var hasheds = HashPassword(password);
+
+Console.WriteLine($"Hashed Password: {hasheds.Item1}");
+Console.WriteLine($"Salt: {hasheds.Item2}");
+
+Console.WriteLine($"Password Verification: {VerifyPassword(password, hasheds.Item1+1, hasheds.Item2)}");
+
+Console.ReadLine();
+static (string, string) HashPassword(string password)
+{
+    var salt = RandomNumberGenerator.GetBytes(16);
+    var hash = Rfc2898DeriveBytes.Pbkdf2(password, salt, Iterations, HashAlgorithmName.SHA512, HashSize);
+
+    return (Convert.ToHexString(hash), Convert.ToHexString(salt));
+}
+static bool VerifyPassword(string password, string storedHash, string salt)
+{
+    var inputHash = Rfc2898DeriveBytes.Pbkdf2(password, Convert.FromHexString(salt), Iterations, HashAlgorithmName.SHA512, HashSize);
+    return CryptographicOperations.FixedTimeEquals(Convert.FromHexString(storedHash), inputHash);   
 }
